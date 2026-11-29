@@ -2,7 +2,6 @@
 import json
 
 import pytest
-
 from conftest import RpcFailure
 
 
@@ -82,6 +81,14 @@ def test_browser_and_editors(client):
     assert {"noteFld", "cardDue", "deck"} <= columns
     rows = client.rpc("browser.rows", ids=[notes[0]["cardIds"][0]], columns=["noteFld", "deck"])
     assert rows[0]["cells"] == ["Ext 0", "Ext"]
+    # The desktop browser left in notes mode must not make card ids read as note ids, nor the reverse.
+    client.rpc("config.set", key="browserTableShowNotesMode", value=True)
+    reversed_note = client.rpc("notes.create", noteType={"name": "Basic (and reversed card)"}, deck={"name": "Ext"},
+                               fields={"Front": "Rev", "Back": "b"})
+    rows = client.rpc("browser.rows", ids=[reversed_note["cardIds"][1]], columns=["noteFld"])
+    assert rows[0]["cells"] == ["Rev"]
+    rows = client.rpc("browser.rows", ids=[reversed_note["noteId"]], columns=["noteFld"], mode="notes")
+    assert rows[0]["cells"] == ["Rev"]
     editor = client.operation("editors.openNote", noteId=notes[0]["noteId"])
     client.operation("editors.updateDraft", editorId=editor["id"], patch={"fields": {"Back": " more"}}, mode="append")
     saved = client.rpc("editors.save", editorId=editor["id"])
