@@ -13,6 +13,8 @@ import time
 import uuid
 from typing import Any
 
+from anki.collection import Config
+
 from ..errors import ApiError
 from .base import Base
 
@@ -189,7 +191,11 @@ class Gui(Base):
 
     def browser_rows(self, ids: list[str], columns: list[str], mode: str = "cards") -> list[dict]:
         """Rendered browser rows (the same text Anki's browser table shows)."""
-        self.col.set_browser_card_columns(columns) if mode == "cards" else self.col.set_browser_note_columns(columns)
+        # The backend reads ids as cards or notes by the collection's browser mode, not by these columns.
+        notes = mode == "notes"
+        if self.col.get_config_bool(Config.Bool.BROWSER_TABLE_SHOW_NOTES_MODE) != notes:
+            self.col.set_config_bool(Config.Bool.BROWSER_TABLE_SHOW_NOTES_MODE, notes)
+        self.col.set_browser_note_columns(columns) if notes else self.col.set_browser_card_columns(columns)
         rows = []
         for value in ids:
             row = self.col.browser_row_for_id(int(value))
