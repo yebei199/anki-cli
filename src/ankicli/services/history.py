@@ -288,7 +288,9 @@ class History(Base):
         return {"problems": [] if ok else [line for line in report.splitlines() if line.strip()],
                 "repaired": bool(ok)}
 
-    def collection_undo(self) -> dict:
+    def collection_undo(self, expect: dict | None = None) -> dict:
+        if expect is not None and (top := self.undo_mark()) != expect:
+            raise ApiError("conflict", "The next undo is not the expected step.", top)
         status = self.col.undo_status()
         if not status.undo:
             raise ApiError("invalidState", "Nothing to undo.")

@@ -24,13 +24,13 @@ Same names, parameters, results and error codes as Anki-Connect's [API v1](https
 | `cards.move` | `ids`, `deck` | write | Move cards to a deck. |
 | `cards.render` | `id` | read | Question and answer HTML plus CSS. |
 | `cards.search` | `query`, `limit=100`, `cursor?`, `sort?` | read | Card IDs for an Anki search, paginated. |
-| `cards.setFlags` | `ids`, `flag` | write | Set the flag (0–7) of cards. |
-| `cards.setSuspended` | `ids`, `suspended` | write | Suspend or unsuspend cards. |
+| `cards.setFlags` | `ids`, `flag`, `undoMark=False` | write | Set the flag (0–7) of cards. |
+| `cards.setSuspended` | `ids`, `suspended`, `undoMark=False` | write | Suspend or unsuspend cards. |
 | `collection.checkIntegrity` |  | write · operation | Check and repair the database (Tools › Check Database). |
 | `collection.get` |  | read | Profile, session and scheduler of the collection. |
 | `collection.refresh` | `target="windows"` | refresh | Clear caches (nothing to redraw without a GUI). |
 | `collection.sync` | `includeMedia=True` | lifecycle · operation | A normal sync with the stored login (full syncs: sync.run). |
-| `collection.undo` |  | write · operation | Undo the last change. |
+| `collection.undo` | `expect?` | write · operation | Undo the last change; with `expect`, only that step (see Undo markers). |
 | `deckPresets.assign` | `decks`, `preset`, `rescheduleFsrs=False` | write · operation | Use a preset for decks. |
 | `deckPresets.create` | `name`, `cloneFrom?` | write | Create a preset, optionally cloning another. |
 | `deckPresets.delete` | `preset`, `replacement?` | write · operation | Delete a preset (with a replacement if in use). |
@@ -86,7 +86,7 @@ Same names, parameters, results and error codes as Anki-Connect's [API v1](https
 | `reviewer.startTimer` | `stateToken` | gui | Restart the answer timer. |
 | `reviews.getLatestId` | `deck?`, `cardIds?`, `membership="current"` | read | Newest review ID matching a filter. |
 | `reviews.list` | `cardIds?`, `deck?`, `includeChildren=False`, `membership="current"`, `afterId?`, `includeManual=True`, `limit=100`, `cursor?` | read | Review history, paginated. |
-| `scheduling.answer` | `cardId`, `rating`, `stateToken`, `elapsedMs=0` | write | Answer a card with a prediction's token. |
+| `scheduling.answer` | `cardId`, `rating`, `stateToken`, `elapsedMs=0`, `undoMark=False` | write | Answer a card with a prediction's token. |
 | `scheduling.answerMany` | `answers` | write | Answer several cards. |
 | `scheduling.get` | `cardId` | read | Scheduling state of a card. |
 | `scheduling.getDue` | `cardId`, `includeLearnAhead=False` | read | Whether a card is due now. |
@@ -114,7 +114,7 @@ Same conventions as v1 (references, string IDs, `{"items": [...]}` for bulk resu
 | `browser.columns` |  | read | Browser columns usable for sorting. |
 | `browser.rows` | `ids`, `columns`, `mode="cards"` | read | Rendered browser rows. |
 | `cards.answerAudio` | `id`, `side="question"` | read | Sound and TTS tags of a card side. |
-| `cards.bury` | `ids`, `manual=True` | write | Bury cards. |
+| `cards.bury` | `ids`, `manual=True`, `undoMark=False` | write | Bury cards. |
 | `cards.info` | `id` | read | Anki's card info: history, ease, stability, retrievability. |
 | `cards.reposition` | `ids`, `start=0`, `step=1`, `randomize=False`, `shiftExisting=False` | write | Reposition new cards. |
 | `cards.unbury` | `ids` | write | Unbury cards. |
@@ -171,6 +171,15 @@ Same conventions as v1 (references, string IDs, `{"items": [...]}` for bulk resu
 | `sync.run` | `mode="auto"`, `includeMedia?` | lifecycle | Sync; full syncs only with an explicit upload/download. |
 | `sync.setOptions` | `syncMedia?`, `timeoutSeconds?` | lifecycle | Media sync on/off, timeout. |
 | `sync.status` |  | read | Whether a sync is needed. |
+
+## Undo markers
+
+Anki's undo stack belongs to the whole collection, so a client that wants to undo *its own* step must not undo whatever another client wrote since. A mark names a step: `{"label": "Set Flag", "modifiedAt": "2026-12-04T05:42:28.866Z"}`, the label of the top undo entry and the collection's modification time. Undoing a step restores the time from before it, so after one step is undone the next mark matches the new top.
+
+* `scheduling.answer`, `cards.setSuspended`, `cards.setFlags` and `cards.bury` take `undoMark: true` and then add `undoMark` to their result (per item for the bulk methods, where each changed card is its own step; `cards.bury` is one step). It is `null` when the call changed nothing. Without the parameter the results are exactly Anki-Connect's.
+* `collection.undo` takes `expect`, a mark, and undoes only if the top step matches it; otherwise it fails with `conflict` and `data.details` holds the current top as a mark (`label` is `null` when there is nothing to undo).
+
+Both run in the same collection task as the write or the undo, so no other client's call can come between the step and its mark, or between the check and the undo. Two requests (a write, then `collection.undoStatus`) can.
 
 ## Legacy actions — 122
 

@@ -56,6 +56,26 @@ def table(names: list[str]) -> list[str]:
     return lines
 
 
+UNDO_MARKERS = [
+    "## Undo markers", "",
+    "Anki's undo stack belongs to the whole collection, so a client that wants to undo *its own* step "
+    "must not undo whatever another client wrote since. A mark names a step: "
+    "`{\"label\": \"Set Flag\", \"modifiedAt\": \"2026-12-04T05:42:28.866Z\"}`, the label of the top "
+    "undo entry and the collection's modification time. Undoing a step restores the time from before it, "
+    "so after one step is undone the next mark matches the new top.", "",
+    "* `scheduling.answer`, `cards.setSuspended`, `cards.setFlags` and `cards.bury` take `undoMark: true` "
+    "and then add `undoMark` to their result (per item for the bulk methods, where each changed card is its "
+    "own step; `cards.bury` is one step). It is `null` when the call changed nothing. Without the parameter "
+    "the results are exactly Anki-Connect's.",
+    "* `collection.undo` takes `expect`, a mark, and undoes only if the top step matches it; otherwise it "
+    "fails with `conflict` and `data.details` holds the current top as a mark (`label` is `null` when there "
+    "is nothing to undo).", "",
+    "Both run in the same collection task as the write or the undo, so no other client's call can come "
+    "between the step and its mark, or between the check and the undo. Two requests "
+    "(a write, then `collection.undoStatus`) can.",
+]
+
+
 def main() -> None:
     core = sorted(name for name, method in METHODS.items() if not method.extension)
     extra = sorted(name for name, method in METHODS.items() if method.extension)
@@ -70,6 +90,7 @@ def main() -> None:
            f"## anki-cli extensions — {len(extra)} methods", "",
            "Same conventions as v1 (references, string IDs, `{\"items\": [...]}` for bulk results).", "",
            *table(extra), "",
+           *UNDO_MARKERS, "",
            f"## Legacy actions — {len(legacy.ACTIONS)}", "",
            "All Anki-Connect legacy actions at `POST /` with `action`/`version`/`params`:", ""]
     out.append(", ".join(f"`{name}`" for name in sorted(legacy.ACTIONS)))

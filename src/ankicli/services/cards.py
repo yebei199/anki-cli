@@ -82,23 +82,23 @@ class Cards(Base):
             return {"changed": changed}
         return self.many(ids, move, True)
 
-    def cards_setSuspended(self, ids: list[str], suspended: bool) -> dict:
+    def cards_setSuspended(self, ids: list[str], suspended: bool, undoMark: bool = False) -> dict:
         def mutate(value: str) -> dict:
             card = self.card(value)
             changed = (card.queue == -1) != suspended
             if changed:
                 operation = self.col.sched.suspend_cards if suspended else self.col.sched.unsuspend_cards
                 self.change(operation([card.id]))
-            return {"changed": changed}
+            return self.marked({"changed": changed}, undoMark, changed)
         return self.many(ids, mutate, True)
 
-    def cards_setFlags(self, ids: list[str], flag: int) -> dict:
+    def cards_setFlags(self, ids: list[str], flag: int, undoMark: bool = False) -> dict:
         def mutate(value: str) -> dict:
             card = self.card(value)
             changed = card.flags & 7 != flag
             if changed:
                 self.change(self.col.set_user_flag_for_cards(flag, [card.id]))
-            return {"changed": changed}
+            return self.marked({"changed": changed}, undoMark, changed)
         return self.many(ids, mutate, True)
 
     # -- scheduling ------------------------------------------------------------------------
@@ -186,7 +186,8 @@ class Cards(Base):
             self.col.sched.answer_card(answer)
             self.col.merge_undo_entries(step)
 
-    def scheduling_answer(self, cardId: str, rating: str, stateToken: str, elapsedMs: int = 0) -> dict:
+    def scheduling_answer(self, cardId: str, rating: str, stateToken: str, elapsedMs: int = 0,
+                          undoMark: bool = False) -> dict:
         card = self.card(cardId)
         if card.queue < 0 or card.queue == 4:
             raise ApiError("invalidState", "Suspended, buried and preview cards cannot be answered.")
@@ -195,8 +196,8 @@ class Cards(Base):
                          "The card changed since it was predicted; predict again.")
         self.answer_native(card, rating, states, elapsedMs)
         review_id = self.col.db.scalar("select max(id) from revlog where cid=?", card.id)
-        return {"cardId": str(card.id), "reviewId": str(review_id) if review_id else None,
-                "scheduling": self.state_record(self.card(card.id))}
+        return self.marked({"cardId": str(card.id), "reviewId": str(review_id) if review_id else None,
+                            "scheduling": self.state_record(self.card(card.id))}, undoMark, True)
 
     def scheduling_answerMany(self, answers: list[dict]) -> dict:
         return self.many(answers, lambda data: self.scheduling_answer(**data))
@@ -222,10 +223,11 @@ class Cards(Base):
 
     # -- extras: bury, reposition, card info -----------------------------------------------------
 
-    def cards_bury(self, ids: list[str], manual: bool = True) -> dict:
+    def cards_bury(self, ids: list[str], manual: bool = True, undoMark: bool = False) -> dict:
         cids = [self.card(value).id for value in ids]
         out = self.change(self.col.sched.bury_cards(cids, manual=manual))
-        return {"changedCount": getattr(out, "count", len(cids))}
+        count = getattr(out, "count", len(cids))
+        return self.marked({"changedCount": count}, undoMark, count > 0)
 
     def cards_unbury(self, ids: list[str]) -> dict:
         cids = [self.card(value).id for value in ids]

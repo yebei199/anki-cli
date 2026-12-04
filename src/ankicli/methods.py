@@ -71,7 +71,7 @@ register("collection.get", spec())
 register("collection.sync", spec(includeMedia=opt(B, True)), effect="lifecycle", completion="operation")
 register("collection.refresh", spec(target=opt(P.enum("windows", "cachesAndWindows"), "windows")), effect="refresh")
 register("collection.checkIntegrity", spec(), effect="write", completion="operation", undo="clears")
-register("collection.undo", spec(), effect="write", completion="operation", undo="undo")
+register("collection.undo", spec(expect=opt(P.UNDO_MARK)), effect="write", completion="operation", undo="undo")
 
 register("notes.get", spec(id=req(P.ID)))
 register("notes.getMany", spec(ids=req(P.IDS)))
@@ -105,15 +105,15 @@ register("cards.getMany", spec(ids=req(P.IDS)))
 register("cards.search", spec(query=req(P.string()), limit=LIMIT, cursor=CURSOR, sort=SORT))
 register("cards.render", spec(id=req(P.ID)))
 register("cards.move", spec(ids=req(P.IDS), deck=req(P.REFERENCE)), effect="write", undo="perItem")
-register("cards.setSuspended", spec(ids=req(P.IDS), suspended=req(B)), effect="write", undo="perItem")
-register("cards.setFlags", spec(ids=req(P.IDS), flag=req(P.integer(0, 7))), effect="write", undo="perItem")
+register("cards.setSuspended", spec(ids=req(P.IDS), suspended=req(B), undoMark=opt(B, False)), effect="write", undo="perItem")
+register("cards.setFlags", spec(ids=req(P.IDS), flag=req(P.integer(0, 7)), undoMark=opt(B, False)), effect="write", undo="perItem")
 
 register("scheduling.get", spec(cardId=req(P.ID)))
 register("scheduling.getQueue", spec(fetchLimit=opt(P.integer(1, 1000), 1)))
 register("scheduling.predict", spec(cardId=req(P.ID)))
 register("scheduling.getDue", spec(cardId=req(P.ID), includeLearnAhead=opt(B, False)))
 register("scheduling.answer", spec(cardId=req(P.ID), rating=req(P.RATING), stateToken=req(P.TEXT),
-                                   elapsedMs=opt(P.integer(0), 0)), **W)
+                                   elapsedMs=opt(P.integer(0), 0), undoMark=opt(B, False)), **W)
 register("scheduling.answerMany", spec(answers=req(P.array(P.ANSWER))), effect="write", undo="perItem")
 register("scheduling.reset", spec(cardIds=req(P.IDS), restorePosition=opt(B, True), resetCounts=opt(B, False),
                                   log=opt(B, True)), effect="write", undo="perItem")
@@ -276,7 +276,7 @@ register("customStudy.create", spec(
     value=opt(P.integer()), cramKind=opt(P.enum("new", "due", "review", "all"), "new"),
     cardLimit=opt(P.integer(1), 100), tagsToInclude=opt(P.TAGS), tagsToExclude=opt(P.TAGS)), **XW)
 
-register("cards.bury", spec(ids=req(P.IDS), manual=opt(B, True)), **XW)
+register("cards.bury", spec(ids=req(P.IDS), manual=opt(B, True), undoMark=opt(B, False)), **XW)
 register("cards.unbury", spec(ids=req(P.IDS)), **XW)
 register("cards.reposition", spec(ids=req(P.IDS), start=opt(P.integer(0), 0), step=opt(P.integer(1), 1),
                                   randomize=opt(B, False), shiftExisting=opt(B, False)), **XW)
@@ -349,7 +349,7 @@ SUMMARIES = {
     "profiles.switch": "Make another profile active.", "collection.get": "Profile, session and scheduler of the collection.",
     "collection.refresh": "Clear caches (nothing to redraw without a GUI).",
     "collection.checkIntegrity": "Check and repair the database (Tools › Check Database).",
-    "collection.undo": "Undo the last change.", "notes.get": "One note.", "notes.getMany": "Several notes, one item each.",
+    "collection.undo": "Undo the last change; with `expect`, only that step (see Undo markers).", "notes.get": "One note.", "notes.getMany": "Several notes, one item each.",
     "notes.search": "Note IDs for an Anki search, paginated.", "notes.validate": "Check whether a note can be created.",
     "notes.validateMany": "Check several notes.", "notes.create": "Create a note; returns its generated cards.",
     "notes.createMany": "Create notes, independently or atomically.", "notes.update": "Change fields and/or tags.",

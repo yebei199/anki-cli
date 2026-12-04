@@ -137,6 +137,19 @@ class Base:
                     pass
         return result
 
+    def undo_mark(self) -> dict:
+        """The step on top of the undo stack: its label and the collection's modification time.
+
+        Undoing a step restores the time from before it, so the pair names the top step and,
+        after it is undone, each one below in turn. Writes take it (``undoMark``) in their own
+        collection-thread task, and ``collection.undo`` compares ``expect`` with it the same
+        way, so no other client's step can come between."""
+        return {"label": self.col.undo_status().undo or None, "modifiedAt": self.stamp(self.col.mod / 1000)}
+
+    def marked(self, result: dict, wanted: bool, changed: bool) -> dict:
+        """``result`` plus the step it made (``undoMark``, None when nothing changed), if asked."""
+        return {**result, "undoMark": self.undo_mark() if changed else None} if wanted else result
+
     # -- lookups ---------------------------------------------------------------------------
 
     def note(self, id: str | int):

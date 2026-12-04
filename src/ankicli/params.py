@@ -191,6 +191,8 @@ REFERENCES = array(REFERENCE)
 RATING = enum("again", "hard", "good", "easy")
 TAGS = array(TEXT)
 FIELDS = mapping(string())
+# An undo step, as writes report it (undoMark) and collection.undo expects it.
+UNDO_MARK = obj({"label": (TEXT, MISSING), "modifiedAt": (TEXT, MISSING)})
 SORT = obj({"column": (TEXT, MISSING), "direction": (enum("ascending", "descending"), MISSING)})
 LIMIT = integer(1, 1000)
 FILENAME = string(1, r"^[^/\\\x00]+$", exclude=(".", ".."))
