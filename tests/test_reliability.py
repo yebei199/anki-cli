@@ -109,24 +109,41 @@ def test_kill_9_keeps_every_acknowledged_write(tmp_path):
     process = start_server(base, port)
     remote = Client(f"http://127.0.0.1:{port}")
     acknowledged: list[int] = []
+    failures: list[BaseException] = []
+    progress = threading.Condition()
     stop = threading.Event()
 
-    def writer() -> None:
+    def writer(name: int) -> None:
         local = Client(remote.url)
         index = 0
         while not stop.is_set():
             try:
                 nid = local.legacy("addNote", note={"deckName": "Default", "modelName": "Basic",
-                                                    "fields": {"Front": f"durable {index}", "Back": "x"}})
-                acknowledged.append(nid)
-                index += 1
-            except Exception:  # noqa: BLE001 - the server is being killed
+                                                    "fields": {"Front": f"durable {name}-{index}", "Back": "x"}})
+            except Exception as error:  # noqa: BLE001 - expected once the server is killed
+                with progress:
+                    failures.append(error)
+                    progress.notify_all()
                 return
+            with progress:
+                acknowledged.append(nid)
+                progress.notify_all()
+            index += 1
 
-    threads = [threading.Thread(target=writer) for _ in range(4)]
+    threads = [threading.Thread(target=writer, args=(name,)) for name in range(4)]
     for thread in threads:
         thread.start()
-    time.sleep(2.0)
+    # Kill once the stream has carried enough writes, however long a loaded machine takes to get there.
+    started = time.monotonic()
+    with progress:
+        progress.wait_for(lambda: len(acknowledged) > 50 or failures, timeout=120)
+        errors, count = list(failures), len(acknowledged)
+    if errors or count <= 50:
+        stop.set()
+        process.kill()
+        process.wait(10)
+        pytest.fail(f"write stream before the kill: {count} acknowledged in "
+                    f"{time.monotonic() - started:.1f}s, writer errors {errors!r}")
     os.kill(process.pid, signal.SIGKILL)
     process.wait(10)
     stop.set()
