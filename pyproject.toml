@@ -48,3 +48,14 @@ where = ["src"]
 testpaths = ["tests"]
 addopts = "-q --ignore=tests/compat"
 filterwarnings = ["ignore::DeprecationWarning"]
+
+# Service methods are API handlers, found by name (Services.handler: "cards.bury" -> cards_bury),
+# so no call site names them.
+[tool.skylos.overrides."src/ankicli/services/*.py"]
+whitelist = [
+    "access_*", "advanced_*", "api_*", "application_*", "browser_*", "cards_*", "collection_*",
+    "config_*", "customStudy_*", "deckPresets_*", "decks_*", "editors_*", "filteredDecks_*",
+    "fsrs_*", "media_*", "noteTypes_*", "notes_*", "operations_*", "packages_*", "preferences_*",
+    "profiles_*", "reviewer_*", "reviews_*", "scheduling_*", "server_*", "statistics_*", "sync_*",
+    "tags_*",
+]
