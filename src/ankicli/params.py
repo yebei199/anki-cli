@@ -275,6 +275,9 @@ NOTE_TYPE_PATCH = obj({"name": (TEXT, OPTIONAL), "css": (string(), OPTIONAL), "s
                        "latexSvg": (boolean(), OPTIONAL)}, min_properties=1)
 CONVERSION_MAPPING = obj({"target": (TEXT, MISSING), "source": (nullable(TEXT), MISSING)})
 
+DECK_LIMITS = obj({name: (nullable(integer(0, 9999)), OPTIONAL)
+                   for name in ("new", "newToday", "review", "reviewToday")}, min_properties=1)
+
 _STEPS = array(number(exclusive_min=0))
 _PRESET_FIELDS: dict[str, Validator] = {
     "learnStepsMinutes": _STEPS, "relearnStepsMinutes": _STEPS,

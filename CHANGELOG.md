@@ -6,6 +6,8 @@
   `cards.bury` return the undo step they made when asked (`undoMark: true`), and
   `collection.undo` takes `expect` to undo only that step, both atomically with the call.
   See docs/methods.md, "Undo markers".
+* `decks.getLimits` and `decks.setLimits`: a deck's own new/review limits, permanent or for
+  today only, as in Anki's deck options. With `day`, a write meant for another day is refused.
 * Anki's own pages: `serve` now serves the Statistics screen, Deck Options (with FSRS
   optimize/simulate), Card Info and Congrats exactly as Anki Desktop shows them, under
   `[/profiles/<name>]/pages/`. The pages are taken from the `aqt` wheel matching the

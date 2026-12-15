@@ -44,7 +44,7 @@ directly:
 | Memory | the whole desktop app per collection | ~65 MB for the server with a collection open |
 | A review step (current card, show answer, answer) | 3–4 calls through the GUI thread | ~4 ms total over HTTP |
 | Collections per process | one (the open profile) | many, served in parallel |
-| Sync, backups, FSRS, filtered decks over the API | partly / via GUI | yes ([61 extension methods](docs/methods.md#anki-cli-extensions--61-methods)) |
+| Sync, backups, FSRS, filtered decks over the API | partly / via GUI | yes ([63 extension methods](docs/methods.md#anki-cli-extensions--63-methods)) |
 
 ## What's included
 
@@ -54,7 +54,7 @@ directly:
   GameSentenceMiner, Jiten, LunaTranslator …) work unchanged.
 * **The AnkiConnect v1 JSON-RPC API (95 methods)** at `/api/v1`, with typed records,
   pagination cursors, state tokens, batches and structured errors.
-* **61 extensions**: AnkiWeb or self-hosted **sync** (login, full sync with an explicit
+* **63 extensions**: AnkiWeb or self-hosted **sync** (login, full sync with an explicit
   side), **backups and restore** (`.colpkg`), **deck tree with due counts** in one call,
   **filtered decks and Custom Study**, **FSRS optimizer and simulator**, card info,
   bury/reposition, **CSV import/export**, empty cards, media check, undo/redo, config and

@@ -233,3 +233,27 @@ def test_protocol_edges(client):
     # version-4 null results are the JSON literal null
     status, raw, _ = client.raw("/", json.dumps({"action": "clearUnusedTags"}).encode())
     assert raw == b"null"
+
+
+def test_deck_limits(client):
+    make_notes(client, 30, "Quota::EN")
+    deck = {"name": "Quota::EN"}
+    new = lambda: client.rpc("decks.getCounts", deck=deck)["new"]
+    preset = new()
+    limits = client.rpc("decks.getLimits", deck=deck)
+    assert (limits["new"], limits["newToday"], limits["review"], limits["reviewToday"]) == (None,) * 4
+    day = client.rpc("statistics.getToday")["day"]
+    assert limits["day"] == day
+    out = client.rpc("decks.setLimits", deck=deck, limits={"newToday": 25}, day=day)
+    assert out["changed"] and out["newToday"] == 25 and out["new"] is None and new() == 25
+    top = client.rpc("collection.undoStatus")
+    assert not client.rpc("decks.setLimits", deck=deck, limits={"newToday": 25})["changed"]
+    assert client.rpc("collection.undoStatus") == top
+    client.rpc("decks.setLimits", deck=deck, limits={"new": 3, "newToday": None})
+    assert new() == 3
+    client.rpc("decks.setLimits", deck=deck, limits={"newToday": 0})
+    assert new() == 0
+    with pytest.raises(RpcFailure):
+        client.rpc("decks.setLimits", deck=deck, limits={"newToday": 5}, day="2000-01-01")
+    client.rpc("decks.setLimits", deck=deck, limits={"new": None, "newToday": None})
+    assert new() == preset

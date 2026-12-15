@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import datetime
 from typing import Any
 
 from ..errors import ApiError
@@ -41,6 +42,9 @@ PRESET_ENUMS = {
     "questionAction": ("question_action", ["showAnswer", "showReminder"]),
     "answerAction": ("answer_action", ["buryCard", "again", "good", "hard", "showReminder"]),
 }
+
+DECK_LIMITS = {"new": "new_limit", "review": "review_limit"}
+DECK_LIMITS_TODAY = {"newToday": "new_limit_today", "reviewToday": "review_limit_today"}
 
 
 class Decks(Base):
@@ -202,6 +206,55 @@ class Decks(Base):
             raise ApiError("invalidState", "Not a filtered deck.")
         self.change(self.col.sched.empty_filtered_deck(value["id"]))
         return {"changed": True}
+
+    # -- a deck's own limits (Anki's deck options: "This deck" and "Today only") -------------
+
+    def today(self) -> str:
+        """The collection's current day (it starts at the rollover hour), as a date."""
+        return datetime.fromtimestamp(self.col.sched.day_cutoff - 86400).date().isoformat()
+
+    def _limits(self, reference: dict):
+        value = self.resolve(reference, "deck")
+        if value.get("dyn"):
+            raise ApiError("invalidState", "Filtered decks have no limits.")
+        return self.col._backend.get_deck(value["id"])
+
+    def _limits_record(self, deck) -> dict:
+        out: dict[str, Any] = {"deckId": str(deck.id), "day": self.today()}
+        for public, native in DECK_LIMITS.items():
+            out[public] = getattr(deck.normal, native) if deck.normal.HasField(native) else None
+        for public, native in DECK_LIMITS_TODAY.items():
+            limit = getattr(deck.normal, native)
+            active = deck.normal.HasField(native) and limit.today == self.col.sched.today
+            out[public] = limit.limit if active else None
+        return out
+
+    def _set_limit(self, deck, public: str, value: int | None) -> None:
+        native = DECK_LIMITS.get(public) or DECK_LIMITS_TODAY[public]
+        if value is None:
+            deck.normal.ClearField(native)
+        elif public in DECK_LIMITS:
+            setattr(deck.normal, native, value)
+        else:
+            limit = getattr(deck.normal, native)
+            limit.limit, limit.today = value, self.col.sched.today
+
+    def decks_getLimits(self, deck: dict) -> dict:
+        return self._limits_record(self._limits(deck))
+
+    def decks_setLimits(self, deck: dict, limits: dict, day: str | None = None) -> dict:
+        """Set or clear (null) a deck's own limits; they win over its preset's. The ``…Today`` ones
+        hold until the rollover. With ``day``, refuse when the collection is on another day."""
+        if day is not None and day != self.today():
+            raise ApiError("conflict", f"The collection's day is {self.today()}, not {day}.")
+        target = self._limits(deck)
+        before = self._limits_record(target)
+        if all(before[key] == value for key, value in limits.items()):
+            return {**before, "changed": False}
+        for public, value in limits.items():
+            self._set_limit(target, public, value)
+        self.change(self.col._backend.update_deck(target))
+        return {**self._limits_record(target), "changed": True}
 
     def customStudy_defaults(self, deck: dict) -> dict:
         from google.protobuf.json_format import MessageToDict
