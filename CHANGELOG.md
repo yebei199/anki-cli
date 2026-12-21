@@ -8,6 +8,9 @@
   See docs/methods.md, "Undo markers".
 * `decks.getLimits` and `decks.setLimits`: a deck's own new/review limits, permanent or for
   today only, as in Anki's deck options. With `day`, a write meant for another day is refused.
+* `decks.reviewable`: the learning and review cards a deck hands out now, with the daily limits
+  applied, and how many are overdue, read for any deck without selecting it; with `fetchLimit`,
+  the next of them in the order the current deck's queue hands them out.
 * Anki's own pages: `serve` now serves the Statistics screen, Deck Options (with FSRS
   optimize/simulate), Card Info and Congrats exactly as Anki Desktop shows them, under
   `[/profiles/<name>]/pages/`. The pages are taken from the `aqt` wheel matching the

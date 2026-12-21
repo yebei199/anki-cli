@@ -8,6 +8,11 @@ from typing import Any
 from ..errors import ApiError
 from .base import Base
 
+#: QueuedCards.Queue of a new card (learning is 1, review 2).
+NEW_QUEUE = 0
+#: How far into the study queue decks.reviewable looks past the new cards for the others.
+REVIEWABLE_WINDOW = 1000
+
 PRESET_KEYS = {
     "learnStepsMinutes": "learn_steps", "relearnStepsMinutes": "relearn_steps",
     "fsrsParameters4": "fsrs_params_4", "fsrsParameters5": "fsrs_params_5", "fsrsParameters6": "fsrs_params_6",
@@ -171,6 +176,37 @@ class Decks(Base):
         native = DeckCollapseScope.BROWSER if scope == "browser" else DeckCollapseScope.REVIEWER
         self.change(self.col.decks.set_collapsed(deck_id=value["id"], collapsed=collapsed, scope=native))
         return {"changed": True}
+
+    def decks_reviewable(self, deck: dict, fetchLimit: int = 0) -> dict:  # noqa: N802, N803 - API names
+        """What a deck hands out for review now: its learning and review cards, new ones left out.
+
+        ``count`` is Anki's own, from the deck list: the daily limits of the deck, its subdecks and
+        (when the collection applies them) its parents are applied, and a learning card counts
+        once it is due within the learn-ahead time. It is read for any deck without selecting it.
+        ``overdue`` is how many of them are past their due day: the deck's overdue cards, at most
+        ``count`` (exact when the review order gathers the earliest due first, Anki's default).
+
+        ``cards`` are the next ``fetchLimit`` of them in the order Anki hands them out. Anki
+        builds its queue only for the current deck, so asking for them needs the deck selected
+        first (decks.setCurrent); this method never selects one."""
+        value = self.resolve(deck, "deck")
+        node = self._tree_node(value["id"])
+        count = node.review_count + node.learn_count if node else 0
+        dids = ",".join(str(did) for did in self.col.decks.deck_and_child_ids(value["id"]))
+        overdue = len(self.col.find_cards(f"did:{dids} -is:new -is:suspended -is:buried prop:due<0"))
+        result = {"deckId": str(value["id"]), "count": count, "overdue": min(count, overdue)}
+        if fetchLimit:
+            result["cards"] = self._reviewable_cards(value["id"], fetchLimit)
+        return result
+
+    def _reviewable_cards(self, deck_id: int, limit: int) -> list[str]:
+        if self.col.decks.get_current_id() != deck_id:
+            raise ApiError("invalidState", "Anki queues only the current deck; select it first.")
+        # New cards may come first; the first `limit` others are within the queue's new ones plus `limit`.
+        head = self.col._backend.get_queued_cards(fetch_limit=0, intraday_learning_only=False)
+        window = min(REVIEWABLE_WINDOW, head.new_count + limit)
+        queued = self.col._backend.get_queued_cards(fetch_limit=window, intraday_learning_only=False)
+        return [str(item.card.id) for item in queued.cards if item.queue != NEW_QUEUE][:limit]
 
     def decks_setCurrent(self, deck: dict) -> dict:
         value = self.resolve(deck, "deck")

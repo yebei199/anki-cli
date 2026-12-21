@@ -263,6 +263,7 @@ register("decks.tree", spec(deck=opt(P.REFERENCE)), **X)
 register("decks.setCollapsed", spec(deck=req(P.REFERENCE), collapsed=req(B),
                                     scope=opt(P.enum("browser", "reviewer"), "browser")), **XW)
 register("decks.getLimits", spec(deck=req(P.REFERENCE)), **X)
+register("decks.reviewable", spec(deck=req(P.REFERENCE), fetchLimit=opt(P.integer(0, 1000), 0)), **X)
 register("decks.setLimits", spec(deck=req(P.REFERENCE), limits=req(P.DECK_LIMITS), day=opt(P.TEXT)), **XW)
 register("decks.setCurrent", spec(deck=req(P.REFERENCE)), **XW)
 register("filteredDecks.create", spec(name=req(P.TEXT), search=req(P.string()), limit=opt(P.integer(1), 100),
@@ -404,7 +405,10 @@ SUMMARIES = {
     "collection.deleteEmptyCards": "Delete empty cards.", "collection.info": "Paths and counts.",
     "decks.getLimits": "A deck's own new/review limits, permanent and today only (null: its preset's).",
     "decks.setLimits": "Set or clear a deck's own limits, permanent or today only.",
-    "decks.tree": "Deck tree with due counts in one call.", "decks.setCollapsed": "Collapse/expand a deck.",
+    "decks.tree": "Deck tree with due counts in one call.",
+    "decks.reviewable": ("Learning and review cards a deck hands out now, with limits; the next ones in "
+                         "queue order once it is the current deck."),
+"decks.setCollapsed": "Collapse/expand a deck.",
     "decks.setCurrent": "Select the current deck.", "filteredDecks.create": "Create a filtered deck from a search.",
     "filteredDecks.rebuild": "Rebuild a filtered deck.", "filteredDecks.empty": "Return a filtered deck's cards home.",
     "customStudy.defaults": "Custom Study options for a deck.", "customStudy.create": "Anki's Custom Study session.",

@@ -104,7 +104,7 @@ Same names, parameters, results and error codes as Anki-Connect's [API v1](https
 | `tags.remove` | `noteIds`, `tags` | write | Remove tags from notes. |
 | `tags.replace` | `from`, `to`, `noteIds?`, `allNotes=False` | write | Rename a tag on some or all notes. |
 
-## anki-cli extensions — 63 methods
+## anki-cli extensions — 64 methods
 
 Same conventions as v1 (references, string IDs, `{"items": [...]}` for bulk results).
 
@@ -134,6 +134,7 @@ Same conventions as v1 (references, string IDs, `{"items": [...]}` for bulk resu
 | `customStudy.create` | `deck`, `mode`, `value?`, `cramKind="new"`, `cardLimit=100`, `tagsToInclude?`, `tagsToExclude?` | write | Anki's Custom Study session. |
 | `customStudy.defaults` | `deck` | read | Custom Study options for a deck. |
 | `decks.getLimits` | `deck` | read | A deck's own new/review limits, permanent and today only (null: its preset's). |
+| `decks.reviewable` | `deck`, `fetchLimit=0` | read | Learning and review cards a deck hands out now, with limits; the next ones in queue order once it is the current deck. |
 | `decks.setCollapsed` | `deck`, `collapsed`, `scope="browser"` | write | Collapse/expand a deck. |
 | `decks.setCurrent` | `deck` | write | Select the current deck. |
 | `decks.setLimits` | `deck`, `limits`, `day?` | write | Set or clear a deck's own limits, permanent or today only. |
