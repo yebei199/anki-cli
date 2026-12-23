@@ -47,6 +47,7 @@ Same names, parameters, results and error codes as Anki-Connect's [API v1](https
 | `editors.openNote` | `noteId` | gui · operation | Open an editor for a note. |
 | `editors.updateDraft` | `editorId`, `patch`, `mode="replace"` | gui · operation | Change a draft's fields, tags, deck or type. |
 | `media.delete` | `filename` | media | Move a media file to the trash. |
+| `media.digests` | `filenames?` | read | Name, size and SHA-256 of all or some media files. |
 | `media.get` | `filename` | read | A media file as base64. |
 | `media.getDirectory` |  | read | The media folder path. |
 | `media.list` | `pattern="*"` | read | Media file names matching a pattern. |

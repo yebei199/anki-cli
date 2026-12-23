@@ -161,6 +161,7 @@ register("media.store", spec(filename=req(P.FILENAME), source=req(P.MEDIA_SOURCE
                              skipIfHash=opt(P.MEDIA_SKIP)), effect="media", completion="operation")
 register("media.get", spec(filename=req(P.FILENAME)))
 register("media.list", spec(pattern=opt(P.FILENAME, "*")))
+register("media.digests", spec(filenames=opt(P.array(P.FILENAME))))
 register("media.delete", spec(filename=req(P.FILENAME)), effect="media")
 register("media.getDirectory", spec())
 
@@ -387,6 +388,7 @@ SUMMARIES = {
     "noteTypes.getTemplateUsage": "Fields used on each template side.", "noteTypes.replaceText": "Find and replace in templates/CSS.",
     "noteTypes.deleteUnused": "Delete note types that have no notes.", "media.store": "Store a media file from data, a path or a URL.",
     "media.get": "A media file as base64.", "media.list": "Media file names matching a pattern.",
+    "media.digests": "Name, size and SHA-256 of all or some media files.",
     "media.delete": "Move a media file to the trash.", "media.getDirectory": "The media folder path.",
     "reviews.list": "Review history, paginated.", "reviews.getLatestId": "Newest review ID matching a filter.",
     "statistics.getToday": "Reviews today.", "statistics.getReviewDays": "Reviews per day.",

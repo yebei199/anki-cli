@@ -111,6 +111,41 @@ class Media(Base):
             return sorted(entry.name for entry in entries
                           if entry.is_file() and fnmatch.fnmatchcase(entry.name, pattern))
 
+    def media_digests(self, filenames: list[str] | None = None) -> list[dict]:
+        """Name, size and SHA-256 of the media files, or of those named that exist, by name.
+
+        A file is read once and again only after its time or size changed."""
+        directory, known = self.media_dir(), self.state.media_digests
+        wanted = None if filenames is None else {self.media_filename(name) for name in filenames}
+        out, seen = [], {}
+        with os.scandir(directory) as entries:
+            files = sorted((entry for entry in entries
+                            if (wanted is None or entry.name in wanted) and entry.is_file()),
+                           key=lambda entry: entry.name)
+        for entry in files:
+            try:
+                kept = self._digest(entry.path, known.get(entry.name))
+            except FileNotFoundError:  # deleted meanwhile
+                continue
+            seen[entry.name] = kept
+            out.append({"filename": entry.name, "size": kept[1], "sha256": kept[2]})
+        if wanted is None:
+            known.clear()  # files deleted since are forgotten
+        known.update(seen)
+        return out
+
+    @staticmethod
+    def _digest(path: str, known: tuple[int, int, str] | None) -> tuple[int, int, str]:
+        """A file's time, size and SHA-256: the known ones while its time and size are those."""
+        stat = os.stat(path)
+        if known is not None and known[:2] == (stat.st_mtime_ns, stat.st_size):
+            return known
+        digest = hashlib.sha256()
+        with open(path, "rb") as file:
+            while chunk := file.read(1 << 20):
+                digest.update(chunk)
+        return stat.st_mtime_ns, stat.st_size, digest.hexdigest()
+
     def media_delete(self, filename: str) -> dict:
         filename = self.media_filename(filename)
         if not (self.media_dir() / filename).is_file():

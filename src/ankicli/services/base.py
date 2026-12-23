@@ -83,6 +83,8 @@ class HostState:
                                         "selectedCardIds": [], "selectedNoteIds": [], "mode": "cards"}
         self.editors: dict[str, dict] = {}
         self.timer_started: dict[int, float] = {}
+        #: media.digests' answers by file name, good while the file's time and size are these.
+        self.media_digests: dict[str, tuple[int, int, str]] = {}
 
 
 def host_state(host: "CollectionHost") -> HostState:
