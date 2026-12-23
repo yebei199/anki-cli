@@ -331,6 +331,7 @@ REVIEW_IMPORT = obj({
     "elapsedMs": (integer(0), MISSING),
     "kind": (enum("learning", "review", "relearning", "filtered", "manual", "rescheduled"), MISSING),
 })
+SNAPSHOT = obj({"cards": (mapping(any_()), MISSING), "leech": (boolean(), MISSING)})
 ANSWER = obj({"cardId": (ID, MISSING), "rating": (RATING, MISSING), "stateToken": (TEXT, MISSING),
               "elapsedMs": (integer(0), 0)})
 COMMAND = obj({"method": (TEXT, MISSING), "params": (mapping(any_()), dict)})

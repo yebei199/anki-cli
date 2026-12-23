@@ -11,6 +11,11 @@
 * `decks.reviewable`: the learning and review cards a deck hands out now, with the daily limits
   applied, and how many are overdue, read for any deck without selecting it; with `fetchLimit`,
   the next of them in the order the current deck's queue hands them out.
+* `scheduling.record`: an answer given earlier, recorded once under the time it was given and
+  scheduled as if it had come in then, with `scheduling.snapshot` and `scheduling.retract` to take
+  it back. See docs/methods.md, "Late answers".
+* `decks.handOut`: `decks.reviewable` with its cards for several decks at once, without selecting
+  any of them.
 * Anki's own pages: `serve` now serves the Statistics screen, Deck Options (with FSRS
   optimize/simulate), Card Info and Congrats exactly as Anki Desktop shows them, under
   `[/profiles/<name>]/pages/`. The pages are taken from the `aqt` wheel matching the

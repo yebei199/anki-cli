@@ -6,6 +6,7 @@
   fetchurl,
   autoPatchelfHook,
   stdenv,
+  libfaketime,
 }:
 let
   py = python314Packages;
@@ -52,6 +53,8 @@ py.buildPythonApplication {
     jsonschema
     textual
   ];
+  # tests/test_answers.py moves the clock.
+  env.FAKETIME_LIB = "${libfaketime}/lib/libfaketimeMT.so.1";
   pythonImportsCheck = [ "ankicli" ];
   passthru = { inherit anki; };
   meta = {

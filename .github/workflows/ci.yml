@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
+      - if: runner.os == 'Linux'  # tests/test_answers.py moves the clock; without it they are skipped
+        run: sudo apt-get install -y faketime
       - run: pip install -e ".[test]" pytest-github-actions-annotate-failures
       - run: python -m pytest -rf
 

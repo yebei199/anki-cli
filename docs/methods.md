@@ -104,7 +104,7 @@ Same names, parameters, results and error codes as Anki-Connect's [API v1](https
 | `tags.remove` | `noteIds`, `tags` | write | Remove tags from notes. |
 | `tags.replace` | `from`, `to`, `noteIds?`, `allNotes=False` | write | Rename a tag on some or all notes. |
 
-## anki-cli extensions — 64 methods
+## anki-cli extensions — 68 methods
 
 Same conventions as v1 (references, string IDs, `{"items": [...]}` for bulk results).
 
@@ -134,6 +134,7 @@ Same conventions as v1 (references, string IDs, `{"items": [...]}` for bulk resu
 | `customStudy.create` | `deck`, `mode`, `value?`, `cramKind="new"`, `cardLimit=100`, `tagsToInclude?`, `tagsToExclude?` | write | Anki's Custom Study session. |
 | `customStudy.defaults` | `deck` | read | Custom Study options for a deck. |
 | `decks.getLimits` | `deck` | read | A deck's own new/review limits, permanent and today only (null: its preset's). |
+| `decks.handOut` | `decks`, `fetchLimit=1000` | read | What decks.reviewable lists, for several decks at once and without selecting any. |
 | `decks.reviewable` | `deck`, `fetchLimit=0` | read | Learning and review cards a deck hands out now, with limits; the next ones in queue order once it is the current deck. |
 | `decks.setCollapsed` | `deck`, `collapsed`, `scope="browser"` | write | Collapse/expand a deck. |
 | `decks.setCurrent` | `deck` | write | Select the current deck. |
@@ -164,6 +165,9 @@ Same conventions as v1 (references, string IDs, `{"items": [...]}` for bulk resu
 | `reviewer.start` | `deck?` | gui | Open a deck in the reviewer. |
 | `reviewer.stop` |  | gui | Close the reviewer. |
 | `reviewer.undo` |  | write | Undo the last answer and show that card again. |
+| `scheduling.record` | `cardId`, `rating`, `answeredAt`, `after`, `elapsedMs=0`, `before?` | write | Record an answer given earlier, once, as of the day it was given (see Late answers). |
+| `scheduling.retract` | `cardId`, `reviewId`, `before` | write | Take back a recorded answer (see Late answers). |
+| `scheduling.snapshot` | `cardIds` | read | Cards' last reviews and scheduling, and what takes back an answer (see Late answers). |
 | `server.info` |  | read | Version, uptime and open collections. |
 | `statistics.graphs` | `search=""`, `days=365` | read | Everything behind Anki's statistics screen. |
 | `statistics.studiedToday` |  | read | Anki's 'studied today' sentence. |
@@ -183,6 +187,18 @@ Anki's undo stack belongs to the whole collection, so a client that wants to und
 * `collection.undo` takes `expect`, a mark, and undoes only if the top step matches it; otherwise it fails with `conflict` and `data.details` holds the current top as a mark (`label` is `null` when there is nothing to undo).
 
 Both run in the same collection task as the write or the undo, so no other client's call can come between the step and its mark, or between the check and the undo. Two requests (a write, then `collection.undoStatus`) can.
+
+## Late answers
+
+A client that keeps answers while the network is away hands them in later. Anki counts from the moment an answer reaches it, both back to the last review and on to the next, so answers of one sitting handed in three days on would look like a card remembered for three days. These methods store what Anki would have made of the answer when it was given, and store it once.
+
+* `scheduling.snapshot` gives, per card, `lastReview` (the review ID of its last rating, `"0"` without one), `scheduling`, and `before`: an opaque record of the note's cards that `scheduling.retract` needs.
+* `scheduling.record` takes the rating, `answeredAt` (Unix milliseconds: it becomes the review ID) and `after`, the `lastReview` the reader answered on. `outcome` says what became of it: `recorded`; `already` (that review of that card is there: a repeated call changes nothing); `superseded` (the card was rated elsewhere since `after`; nothing is stored); `suspended` (nothing is stored). A card Anki buried today is answered all the same. With `before`, the call fails with `conflict` and `data.details.reason` `staleSnapshot` if the note's cards changed since. The reason `timeTaken` means another card has that review ID: try the next millisecond.
+* `scheduling.retract` takes back a recorded answer, whatever was written since: the review goes, the note's cards and today's counts are as before. `outcome` is `retracted`, `absent` (no such review: a repeated call), `answeredSince` (the card has a later rating) or `synced` (the review has left with a sync, and a sync cannot remove it elsewhere); the last three change nothing.
+
+The interval, stability, difficulty, due day and review log are those of the same answer given on time, the load balancer and easy days included. Two things differ. The load balancer weighs the other cards' due days as they are when the answer comes in, so answers handed in in another order than they were given may land some days apart. And a learning step that has passed the 04:00 rollover by the time the answer comes in is not lengthened by the little (at most five minutes) Anki adds to steps. An answer of an earlier day neither buries its siblings today nor counts against today's limits.
+
+Recording and retracting are one SQLite transaction each: killed at any point, the collection holds all of it or nothing. Both empty the undo stack. The tests compare them with Anki's own answers under a clock set to each moment (`tests/test_answers.py`); run them again when the `anki` version changes.
 
 ## Legacy actions — 122
 

@@ -266,6 +266,7 @@ register("decks.getLimits", spec(deck=req(P.REFERENCE)), **X)
 register("decks.reviewable", spec(deck=req(P.REFERENCE), fetchLimit=opt(P.integer(0, 1000), 0)), **X)
 register("decks.setLimits", spec(deck=req(P.REFERENCE), limits=req(P.DECK_LIMITS), day=opt(P.TEXT)), **XW)
 register("decks.setCurrent", spec(deck=req(P.REFERENCE)), **XW)
+register("decks.handOut", spec(decks=req(P.REFERENCES), fetchLimit=opt(P.integer(1, 1000), 1000)), **X)
 register("filteredDecks.create", spec(name=req(P.TEXT), search=req(P.string()), limit=opt(P.integer(1), 100),
                                       order=opt(P.integer(0), 0), reschedule=opt(B, True),
                                       secondSearch=opt(P.string()), secondLimit=opt(P.integer(1), 20),
@@ -279,6 +280,12 @@ register("customStudy.create", spec(
     value=opt(P.integer()), cramKind=opt(P.enum("new", "due", "review", "all"), "new"),
     cardLimit=opt(P.integer(1), 100), tagsToInclude=opt(P.TAGS), tagsToExclude=opt(P.TAGS)), **XW)
 
+register("scheduling.snapshot", spec(cardIds=req(P.IDS)), **X)
+register("scheduling.record", spec(cardId=req(P.ID), rating=req(P.RATING), answeredAt=req(P.integer(1)),
+                                   after=req(P.TEXT), elapsedMs=opt(P.integer(0), 0),
+                                   before=opt(P.SNAPSHOT)), effect="write", undo="clears", **X)
+register("scheduling.retract", spec(cardId=req(P.ID), reviewId=req(P.ID), before=req(P.SNAPSHOT)),
+         effect="write", undo="clears", **X)
 register("cards.bury", spec(ids=req(P.IDS), manual=opt(B, True), undoMark=opt(B, False)), **XW)
 register("cards.unbury", spec(ids=req(P.IDS)), **XW)
 register("cards.reposition", spec(ids=req(P.IDS), start=opt(P.integer(0), 0), step=opt(P.integer(1), 1),
@@ -408,10 +415,14 @@ SUMMARIES = {
     "decks.tree": "Deck tree with due counts in one call.",
     "decks.reviewable": ("Learning and review cards a deck hands out now, with limits; the next ones in "
                          "queue order once it is the current deck."),
-"decks.setCollapsed": "Collapse/expand a deck.",
+    "decks.handOut": "What decks.reviewable lists, for several decks at once and without selecting any.",
+    "decks.setCollapsed": "Collapse/expand a deck.",
     "decks.setCurrent": "Select the current deck.", "filteredDecks.create": "Create a filtered deck from a search.",
     "filteredDecks.rebuild": "Rebuild a filtered deck.", "filteredDecks.empty": "Return a filtered deck's cards home.",
     "customStudy.defaults": "Custom Study options for a deck.", "customStudy.create": "Anki's Custom Study session.",
+    "scheduling.snapshot": "Cards' last reviews and scheduling, and what takes back an answer (see Late answers).",
+    "scheduling.record": "Record an answer given earlier, once, as of the day it was given (see Late answers).",
+    "scheduling.retract": "Take back a recorded answer (see Late answers).",
     "cards.bury": "Bury cards.", "cards.unbury": "Unbury cards.", "cards.reposition": "Reposition new cards.",
     "cards.info": "Anki's card info: history, ease, stability, retrievability.",
     "cards.answerAudio": "Sound and TTS tags of a card side.", "noteTypes.delete": "Delete a note type and its notes.",

@@ -76,6 +76,37 @@ UNDO_MARKERS = [
 ]
 
 
+LATE_ANSWERS = [
+    "## Late answers", "",
+    "A client that keeps answers while the network is away hands them in later. Anki counts from the moment "
+    "an answer reaches it, both back to the last review and on to the next, so answers of one sitting handed "
+    "in three days on would look like a card remembered for three days. These methods store what Anki would "
+    "have made of the answer when it was given, and store it once.", "",
+    "* `scheduling.snapshot` gives, per card, `lastReview` (the review ID of its last rating, `\"0\"` without "
+    "one), `scheduling`, and `before`: an opaque record of the note's cards that `scheduling.retract` needs.",
+    "* `scheduling.record` takes the rating, `answeredAt` (Unix milliseconds: it becomes the review ID) and "
+    "`after`, the `lastReview` the reader answered on. `outcome` says what became of it: `recorded`; `already` "
+    "(that review of that card is there: a repeated call changes nothing); `superseded` (the card was rated "
+    "elsewhere since `after`; nothing is stored); `suspended` (nothing is stored). A card Anki buried today "
+    "is answered all the same. With `before`, the call fails with `conflict` and `data.details.reason` "
+    "`staleSnapshot` if the note's cards changed since. The reason `timeTaken` means another card has that "
+    "review ID: try the next millisecond.",
+    "* `scheduling.retract` takes back a recorded answer, whatever was written since: the review goes, the "
+    "note's cards and today's counts are as before. `outcome` is `retracted`, `absent` (no such review: a "
+    "repeated call), `answeredSince` (the card has a later rating) or `synced` (the review has left with a "
+    "sync, and a sync cannot remove it elsewhere); the last three change nothing.", "",
+    "The interval, stability, difficulty, due day and review log are those of the same answer given on time, "
+    "the load balancer and easy days included. Two things differ. The load balancer weighs the other cards' "
+    "due days as they are when the answer comes in, so answers handed in in another order than they were given "
+    "may land some days apart. And a learning step that has passed the 04:00 rollover by the time the answer "
+    "comes in is not lengthened by the little (at most five minutes) Anki adds to steps. An answer of an "
+    "earlier day neither buries its siblings today nor counts against today's limits.", "",
+    "Recording and retracting are one SQLite transaction each: killed at any point, the collection holds all "
+    "of it or nothing. Both empty the undo stack. The tests compare them with Anki's own answers under a "
+    "clock set to each moment (`tests/test_answers.py`); run them again when the `anki` version changes.",
+]
+
+
 def main() -> None:
     core = sorted(name for name, method in METHODS.items() if not method.extension)
     extra = sorted(name for name, method in METHODS.items() if method.extension)
@@ -91,6 +122,7 @@ def main() -> None:
            "Same conventions as v1 (references, string IDs, `{\"items\": [...]}` for bulk results).", "",
            *table(extra), "",
            *UNDO_MARKERS, "",
+           *LATE_ANSWERS, "",
            f"## Legacy actions — {len(legacy.ACTIONS)}", "",
            "All Anki-Connect legacy actions at `POST /` with `action`/`version`/`params`:", ""]
     out.append(", ".join(f"`{name}`" for name in sorted(legacy.ACTIONS)))

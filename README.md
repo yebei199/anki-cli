@@ -44,7 +44,7 @@ directly:
 | Memory | the whole desktop app per collection | ~65 MB for the server with a collection open |
 | A review step (current card, show answer, answer) | 3–4 calls through the GUI thread | ~4 ms total over HTTP |
 | Collections per process | one (the open profile) | many, served in parallel |
-| Sync, backups, FSRS, filtered decks over the API | partly / via GUI | yes ([64 extension methods](docs/methods.md#anki-cli-extensions--64-methods)) |
+| Sync, backups, FSRS, filtered decks over the API | partly / via GUI | yes ([68 extension methods](docs/methods.md#anki-cli-extensions--68-methods)) |
 
 ## What's included
 

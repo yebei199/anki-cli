@@ -1,8 +1,8 @@
 """The native service layer: one implementation behind every protocol."""
 from __future__ import annotations
 
+from .answers import Answers
 from .base import Base, HostState, host_state
-from .cards import Cards
 from .decks import Decks
 from .gui import Gui
 from .history import History
@@ -12,7 +12,7 @@ from .notetypes import NoteTypes
 from .sync import Sync
 
 
-class Services(Notes, Cards, Decks, NoteTypes, Media, History, Gui, Sync):
+class Services(Notes, Answers, Decks, NoteTypes, Media, History, Gui, Sync):
     """All collection-scoped methods. ``notes.get`` is implemented by ``notes_get``."""
 
     def handler(self, method: str):

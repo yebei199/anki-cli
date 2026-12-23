@@ -208,6 +208,28 @@ class Decks(Base):
         queued = self.col._backend.get_queued_cards(fetch_limit=window, intraday_learning_only=False)
         return [str(item.card.id) for item in queued.cards if item.queue != NEW_QUEUE][:limit]
 
+    def decks_handOut(self, decks: list[dict], fetchLimit: int = 1000) -> list[dict]:  # noqa: N802, N803
+        """decks.reviewable with its cards, for each deck in turn.
+
+        Anki queues only the current deck, so each is selected inside a transaction that is rolled
+        back: nothing is written, and the undo steps of the selections are taken off again."""
+        chosen = [self.resolve(deck, "deck") for deck in decks]
+        backend = self.col._backend
+        steps = 0
+        backend.db_begin()
+        try:
+            out = []
+            for value in chosen:
+                if self.col.decks.get_current_id() != value["id"]:
+                    self.col.decks.set_current(value["id"])
+                    steps += 1
+                out.append(self.decks_reviewable({"id": str(value["id"])}, fetchLimit))
+            return out
+        finally:
+            for _ in range(steps):
+                self.col.undo()
+            backend.db_rollback()
+
     def decks_setCurrent(self, deck: dict) -> dict:
         value = self.resolve(deck, "deck")
         self.change(self.col.decks.set_current(value["id"]))
